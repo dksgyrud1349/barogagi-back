@@ -20,8 +20,10 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.PrintWriter;
@@ -171,6 +173,44 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 필수 요청 파라미터 누락 (400)
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<?>> handleMissingRequestParameter(
+            MissingServletRequestParameterException e,
+            HttpServletRequest request
+    ) {
+        log.warn("400 Missing request parameter '{}': {} {}",
+                e.getParameterName(), request.getMethod(), request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(
+                        ErrorCode.INVALID_REQUEST.getCode(),
+                        ErrorCode.INVALID_REQUEST.getMessage()
+                ));
+    }
+
+    /**
+     * 요청 파라미터 타입 오류 (400)
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<?>> handleMethodArgumentTypeMismatch(
+            MethodArgumentTypeMismatchException e,
+            HttpServletRequest request
+    ) {
+        log.warn("400 Invalid request parameter '{}': {} {}",
+                e.getName(), request.getMethod(), request.getRequestURI());
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(
+                        ErrorCode.INVALID_REQUEST.getCode(),
+                        ErrorCode.INVALID_REQUEST.getMessage()
+                ));
+    }
+
+    /**
      * 존재하지 않는 리소스 (404)
      */
     @ExceptionHandler(NoResourceFoundException.class)
@@ -200,4 +240,3 @@ public class GlobalExceptionHandler {
                 : sw.toString();
     }
 }
-

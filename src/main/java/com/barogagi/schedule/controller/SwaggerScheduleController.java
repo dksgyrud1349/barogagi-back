@@ -748,7 +748,7 @@ public interface SwaggerScheduleController {
                     )
             }
     )
-    ResponseEntity<byte[]> proxyImage(
+    ResponseEntity<?> proxyImage(
             @Parameter(description = "프록시할 이미지 URL",
                     example = "https://img1.kakaocdn.net/cthumb/local/C800x400.q50/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flocal%2FkakaomapPhoto%2Freview%2F0aad94e93a914d0f3c6eebd9c2b2657d87826416%3Foriginal")
             @RequestParam String url,
