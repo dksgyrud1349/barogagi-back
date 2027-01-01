@@ -7,6 +7,7 @@ import com.barogagi.schedule.dto.*;
 import com.barogagi.schedule.query.service.ScheduleQueryService;
 import com.barogagi.util.InputValidate;
 import com.barogagi.util.MembershipUtil;
+import com.barogagi.util.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -23,8 +24,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 
 @Tag(name = "일정", description = "일정 관련 API")
 @RestController
@@ -74,6 +73,12 @@ public class ScheduleController implements SwaggerScheduleController {
         return scheduleCommandService.createSchedule(scheduleRegistReqDTO, request);
     }
 
+    @PostMapping("/magic-create")
+    public ApiResponse createMagicSchedule(@RequestBody MagicScheduleReqDTO magicScheduleReqDTO,
+                                           HttpServletRequest request) {
+        return scheduleCommandService.createMagicSchedule(magicScheduleReqDTO, request);
+    }
+
     @PostMapping("/save")
     public ApiResponse saveSchedule(HttpServletRequest request,
                                     @RequestBody ScheduleRegistResDTO scheduleRegistResDTO) {
@@ -96,17 +101,20 @@ public class ScheduleController implements SwaggerScheduleController {
     // 구현체 (ScheduleController)
     @Override
     @GetMapping("/image/proxy")
-    public ResponseEntity<byte[]> proxyImage(@RequestParam String url, HttpServletRequest request) {
+    public ResponseEntity<?> proxyImage(@RequestParam String url, HttpServletRequest request) {
+        if (url == null || url.isBlank()) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .body(ApiResponse.error(
+                            ErrorCode.INVALID_REQUEST.getCode(),
+                            ErrorCode.INVALID_REQUEST.getMessage()
+                    ));
+        }
+
         try {
-            String queryString = request.getQueryString();
-            String fullUrl = URLDecoder.decode(
-                    queryString.substring(queryString.indexOf("url=") + 4),
-                    StandardCharsets.UTF_8
-            );
+            logger.info("프록시 요청 URL: {}", url);
 
-            logger.info("프록시 요청 URL: {}", fullUrl);
-
-            Connection.Response response = Jsoup.connect(fullUrl)
+            Connection.Response response = Jsoup.connect(url)
                     .userAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
                     .header("Referer", "https://place.map.kakao.com/")
                     .ignoreContentType(true)
